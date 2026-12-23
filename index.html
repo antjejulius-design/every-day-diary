@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>光の日記 · Lichttagebuch</title>
+<meta name="claude:search" content="Ein illustriertes Tagebuch als Plasmalampe im japanisch-minimalistischen Stil. Jeden Tag wächst ein leuchtender Faden aus der Mitte. Ein Klick auf sein Ende öffnet Zeichnung und Text des Tages.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+:root{color-scheme:dark;--sumi:#0d0c14;--washi:#ece6da;--usu:#8f899c;--shu:#c8442d;box-sizing:border-box;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+*{box-sizing:inherit}
+html,body{height:100%;margin:0;overflow:hidden}
+body{background:var(--sumi);color:var(--washi);font-family:"IBM Plex Mono",ui-monospace,Menlo,monospace}
+canvas{display:block;width:100%;height:100%;touch-action:none;outline:none}
+dialog{background:#fff;color:#111;border:0;padding:24px;width:min(420px,92vw);max-height:90%;font:inherit}
+dialog::backdrop{background:#07060bcc}
+dialog h2{font-weight:500;font-size:17px;margin:0 0 16px}
+dialog img{display:block;max-width:100%;max-height:50vh;margin:0 auto 16px}
+dialog p{white-space:pre-wrap;line-height:1.8;margin:0 0 16px}
+label{display:block;font-size:13px;margin-bottom:12px}
+textarea,input{display:block;width:100%;margin-top:4px;font:inherit;font-size:14px;background:transparent;border:1px solid #211e2755;padding:8px;color:inherit}
+button{font:inherit;background:none;border:0;border-bottom:1px solid;padding:4px 0;margin-right:20px;cursor:pointer;color:inherit}
+#close{position:absolute;top:10px;right:14px;margin:0;border:0;padding:4px 8px;font-size:24px;line-height:1}
+:focus-visible{outline:2px solid var(--shu)}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<canvas tabindex="0" aria-label="Lichttagebuch. Pfeiltasten wählen einen Tag, Eingabetaste öffnet ihn."></canvas>
+<dialog>
+  <h2></h2>
+  <img alt="Zeichnung des Tages" hidden>
+  <p></p>
+  <button id="close" aria-label="Schließen">×</button>
+</dialog>
+<script src="eintraege.js"></script>
+<script>
+const START='2026-12-23';
+const $=s=>document.querySelector(s),cv=$('canvas'),g=cv.getContext('2d'),dlg=$('dialog');
+const calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const entries=window.EINTRAEGE||{};
+let days=[],W,H,R,cx,cy,mouse=null,hover=-1,cur=null;
+
+const key=d=>[d.getFullYear(),d.getMonth()+1,d.getDate()].map(n=>String(n).padStart(2,'0')).join('-');
+const nice=k=>k.split('-').reverse().join('.');
+function refresh(){
+  const first=[START,...Object.keys(entries)].sort()[0];
+  const d=new Date(first+'T12:00'),today=key(new Date());
+  days=[];
+  do{days.push(key(d));d.setDate(d.getDate()+1)}while(key(d)<=today);
+}
+function size(){
+  const r=devicePixelRatio||1;W=cv.clientWidth;H=cv.clientHeight;
+  cv.width=W*r;cv.height=H*r;g.setTransform(r,0,0,r,0,0);
+  cx=W/2;cy=H/2;R=Math.min(W,H)*.42;
+}
+const wob=(t,s,time)=>Math.sin(t*7+time*1.3+s)*.5+Math.sin(t*17-time*2.1+s*3)*.3+Math.sin(t*37+time*3.7+s*7)*.16;
+
+function bolt(x,y,s,time,alpha,strong){
+  const dx=x-cx,dy=y-cy,len=Math.hypot(dx,dy)||1,path=new Path2D();
+  path.moveTo(cx,cy);
+  for(let i=1;i<=28;i++){
+    const t=i/28,o=wob(t,s,time)*Math.sin(Math.PI*t)*len*.13;
+    path.lineTo(cx+dx*t-dy/len*o,cy+dy*t+dx/len*o);
+  }
+  g.lineCap=g.lineJoin='round';
+  g.strokeStyle=`rgba(125,80,255,${.13*alpha})`;g.lineWidth=strong?12:7;g.stroke(path);
+  g.strokeStyle=`rgba(${strong?'255,190,230':'200,185,255'},${.75*alpha})`;g.lineWidth=strong?2:1;g.stroke(path);
+}
+function glow(x,y,r,c){
+  const q=g.createRadialGradient(x,y,0,x,y,r);
+  q.addColorStop(0,c);q.addColorStop(1,'transparent');
+  g.fillStyle=q;g.beginPath();g.arc(x,y,r,0,7);g.fill();
+}
+let ends=[];
+function draw(ms){
+  const time=calm?0:ms/1000,n=days.length;
+  g.globalCompositeOperation='source-over';g.clearRect(0,0,W,H);
+  g.strokeStyle='rgba(236,230,218,.14)';g.lineWidth=1;
+  g.beginPath();g.arc(cx,cy,R*1.08,-1.2,4.75);g.stroke();
+  g.globalCompositeOperation='lighter';
+  for(let i=0;i<6;i++){
+    const a=i*1.047+time*.07*(i%2?1:-1),l=R*(.28+.08*Math.sin(time+i));
+    bolt(cx+Math.cos(a)*l,cy+Math.sin(a)*l,i*9,time*1.5,.28);
+  }
+  ends=days.map((k,i)=>{
+    const a=-1.9+i*2.39996+Math.sin(time*.23+i)*.07;
+    const l=R*(.62+.34*((i*.618)%1))+Math.sin(time*.6+i*2)*4;
+    return {x:cx+Math.cos(a)*l,y:cy+Math.sin(a)*l,a};
+  });
+  ends.forEach((e,i)=>bolt(e.x,e.y,i*4.7,time,i===hover?1:Math.max(.3,Math.min(1,14/n)),i===hover));
+  if(mouse)bolt(mouse.x,mouse.y,99,time*2.5,.9,true);
+  glow(cx,cy,R*.3,'rgba(150,100,255,.55)');glow(cx,cy,14,'#fff');
+  ends.forEach((e,i)=>{
+    const en=entries[days[i]],full=en&&(en.img||en.text),on=i===hover;
+    glow(e.x,e.y,on?22:13,'rgba(190,140,255,.6)');
+    g.beginPath();g.arc(e.x,e.y,on?5:3.2,0,7);
+    g.fillStyle=g.strokeStyle='#ece6da';g.lineWidth=1.2;full?g.fill():g.stroke();
+    if(n<=40||on||i>n-9){
+      const right=Math.cos(e.a)>=0;
+      g.font='10px "IBM Plex Mono",monospace';g.textAlign=right?'left':'right';g.textBaseline='middle';
+      g.fillStyle=on?'#ece6da':'#8f899c';
+      g.fillText(nice(days[i]),e.x+(right?10:-10),e.y);
+    }
+  });
+  requestAnimationFrame(draw);
+}
+function pick(x,y){
+  let best=-1,d=26;
+  ends.forEach((e,i)=>{const h=Math.hypot(e.x-x,e.y-y);if(h<d){d=h;best=i}});
+  return best;
+}
+function show(){
+  const e=entries[cur]||{};
+  $('h2').textContent=nice(cur);
+  $('dialog img').hidden=!e.img;
+  if(e.img)$('dialog img').src='bilder/'+encodeURIComponent(e.img);
+  $('dialog p:not([id])').textContent=e.text||(e.img?'':'Für diesen Tag gibt es noch keinen Eintrag.');
+}
+function open(i){
+  if(i<0||!days[i])return;
+  cur=days[i];
+  show();dlg.showModal();
+}
+const at=ev=>({x:ev.offsetX,y:ev.offsetY});
+cv.onpointermove=cv.onpointerdown=ev=>{mouse=at(ev);hover=pick(mouse.x,mouse.y);cv.style.cursor=hover<0?'default':'pointer'};
+cv.onpointerleave=()=>{mouse=null;hover=-1};
+cv.onclick=ev=>{const p=at(ev);open(pick(p.x,p.y));if(ev.pointerType==='touch'){mouse=null;hover=-1}};
+cv.onkeydown=ev=>{
+  const step={ArrowRight:1,ArrowDown:1,ArrowLeft:-1,ArrowUp:-1}[ev.key];
+  if(step){ev.preventDefault();hover=(Math.max(hover,0)+step+days.length)%days.length}
+  if(ev.key==='Enter'){ev.preventDefault();open(hover<0?days.length-1:hover)}
+};
+$('#close').onclick=()=>dlg.close();
+addEventListener('resize',size);
+size();refresh();setInterval(refresh,60000);requestAnimationFrame(draw);
+</script>
+</body>
+</html>
