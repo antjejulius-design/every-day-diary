@@ -1,0 +1,18 @@
+LICHTTAGEBUCH
+
+Neuer Eintrag
+1. Zeichnung in den Ordner "bilder" legen, z. B. 2026-12-24.jpg
+2. In eintraege.js vor der letzten Klammer }; eine Zeile ergänzen:
+     "2026-12-24": { img: "2026-12-24.jpg", text: "Meine Notiz" },
+3. Beides hochladen.
+Löschen: Bilddatei entfernen und img auf "" setzen.
+
+Online stellen (Netlify)
+ZIP entpacken und den Ordner auf https://app.netlify.com/drop ziehen.
+Konto anlegen, damit die Seite bestehen bleibt.
+Für Änderungen den ganzen Ordner erneut unter "Deploys" hineinziehen.
+
+Hinweise
+- Alles im Ordner ist öffentlich abrufbar.
+- Die Schrift wird von Google Fonts geladen. In Deutschland ist das datenschutzrechtlich
+  heikel; wer das vermeiden will, entfernt die Zeile mit fonts.googleapis.com in index.html.
